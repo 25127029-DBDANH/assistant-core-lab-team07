@@ -27,7 +27,7 @@ streamlit run ui/app.py                               # Terminal 2 (UI tại htt
 ## 3. Health & Verification
 | Check | Command | Healthy Output |
 |---|---|---|
-| API alive | `curl -fs http://localhost:8000/health` | `{"status":"ok"}` |
+| API alive | `curl -fs http://localhost:8000/health` | `{"status":"ok","version":"1.0.0"}` |
 | Chat smoke test | `curl -fs -X POST http://localhost:8000/v1/chat -H "Content-Type: application/json" -d '{"message":"hi"}'` | JSON có `answer`, `intent`, `request_id` |
 | Containers | `docker compose ps` | `api` ở trạng thái `healthy`, `ui` ở trạng thái `running` |
 | Lab 9 self-check | `python scripts/check_lab9.py` | Tất cả mục `[ OK ]` |

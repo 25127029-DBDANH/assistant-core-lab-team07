@@ -16,5 +16,5 @@ services:
         value: sqlite:////tmp/assistant.db
       - key: API_ADMIN_KEY
         generateValue: true
-      - key: LOG_SALT
+      - key: SESSION_SALT
         generateValue: true

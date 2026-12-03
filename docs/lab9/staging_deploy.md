@@ -12,11 +12,11 @@
 - **Service:** `study-assistant-api-staging` (Web Service, Free Plan)
 - **Build Command:** `pip install -r requirements.txt && pip install -e .`
 - **Start Command:** `uvicorn assistant_api.main:create_app --factory --host 0.0.0.0 --port $PORT`
-- **Health Check:** `/health` (Render tự động ping xác nhận trả về HTTP `200` `{"status":"ok"}`)
+- **Health Check:** `/health` (Render tự động ping xác nhận trả về HTTP `200` `{"status":"ok","version":"1.0.0"}`)
 
 ### Bảo mật Secrets (Twelve-Factor III. Config)
 - **Không** chứa bất kỳ API key hay secret thật nào trong `render.yaml` hoặc repository.
-- Các biến nhạy cảm (`API_ADMIN_KEY`, `LOG_SALT`) được Render tự động sinh ngẫu nhiên qua `generateValue: true` và tiêm vào runtime environment.
+- Các biến nhạy cảm (`API_ADMIN_KEY`, `SESSION_SALT`) được Render tự động sinh ngẫu nhiên qua `generateValue: true` và tiêm vào runtime environment.
 - `LLM_PROVIDER=stub` được cấu hình mặc định cho bản Staging demo offline/không tốn phí API ngoài.
 
 ---
@@ -40,7 +40,7 @@
 3. Kiểm chứng trực tuyến sau khi deploy thành công:
    ```bash
    curl -fs https://<your-staging-url>.onrender.com/health
-   # Kỳ vọng: {"status":"ok"}
+   # Kỳ vọng: {"status":"ok","version":"1.0.0"}
 
    curl -fs -X POST https://<your-staging-url>.onrender.com/v1/chat \
      -H "Content-Type: application/json" \

@@ -8,6 +8,7 @@ Dự án Study Assistant - Môn CSC10014 (Practical Track).
 * **Lab 6:** Tích hợp trí tuệ nhân tạo an toàn (**Safe RAG**) với bộ tìm kiếm BM25, mô hình ngôn ngữ có kiểm định trích dẫn nguồn (**Grounding Check**), cơ chế từ chối khi không chắc chắn (**Abstain / "I Don't Know"**) và bộ tiêu chuẩn đo lường Benchmark 3 đường dẫn.
 * **Lab 7:** Xây dựng Giao diện Người dùng Web (**Streamlit UI**) thuần Python, kết nối Web API qua HTTP, xử lý các trạng thái lỗi và chuyển tiếp lịch thiệp (**Escalation**), thu thập phản hồi 👍/👎 và thử nghiệm Usability thực tế với người dùng bên ngoài.
 * **Lab 8:** Kiểm thử hồi quy (**Regression Tests**) từ báo cáo lỗi thực tế, sử dụng VS Code Debugger và JSON logs, bảo vệ bí mật (**Secrets**), phòng thủ tấn công **Prompt Injection (G1)**, trao đổi kịch bản **Red-Team** với nhóm bạn và tổng hợp danh mục sự cố ($\ge 3$ Mitigations).
+* **Lab 9:** Đóng gói toàn bộ hệ thống bằng **Docker** (`Dockerfile`, `Dockerfile.ui`, `.dockerignore`), kết nối hai container API + UI và lưu trữ bền vững bằng **Docker Compose** (`compose.yaml` + named volume), tự động hóa quy trình **CI 2 job (`test` + `docker`)** trên GitHub Actions, bật **Branch Protection** trên `main`, mô phỏng bản phát hành lỗi và triển khai môi trường Staging (**`v0.9-deploy`**).
 
 ---
 
@@ -59,6 +60,13 @@ Hệ thống yêu cầu khởi chạy đồng thời cả Backend API và Giao d
   ```
   *(Giao diện mở tự động trên trình duyệt tại: `http://localhost:8501`)*
 
+* **Hoặc khởi chạy toàn hệ thống bằng Docker Compose (Lab 9):**
+  ```bash
+  docker compose up --build      # Build và chạy đồng thời API (:8000) + UI (:8501)
+  docker compose ps              # Kiểm tra trạng thái healthy của dịch vụ
+  docker compose down            # Tắt và xóa container (giữ nguyên volume assistant-data)
+  ```
+
 ### 4. Kiểm thử tự động
 
 ```bash
@@ -77,10 +85,30 @@ pytest -q tests/test_my_regressions.py
 pytest -q practice/test_grades_utils.py
 python redteam/run_redteam.py
 
+# Kiểm định cấu hình Docker, Compose và CI không cần Docker daemon (Lab 9)
+python scripts/check_lab9.py
+
 # Kiểm tra định dạng và chất lượng code
 ruff check .
 ruff format --check .
 ```
+
+---
+
+## 👥 Phân chia công việc Lab 9: Containers, CI & Deployment (Nhóm 7 thành viên)
+
+> [!IMPORTANT]
+> Trọng tâm Lab 9 là đóng gói Assistant thành bộ Docker image chuẩn tái lập (**D1–D4**, **C1–C2**), điều phối cả API + UI cùng named volume bằng **Docker Compose (C3)**, nâng cấp **GitHub Actions CI 2 job (`test` + `docker` — C4)** kèm Branch Protection trên `main`, kiểm chứng từ bản clone sạch (`deployment_evidence.md`), mô phỏng lỗi CI (**H1**), phản tư Twelve-Factor App (**H2**) và triển khai Staging URL (**Bonus**). Mỗi thành viên checkout nhánh riêng theo mã issue, hoàn thành task, mở PR và pass 100% cả 2 job CI (`test` & `docker`) để Tech Lead review và merge.
+
+| Issue | Đầu việc (Task) | Mô tả chi tiết phần việc cần làm | File liên quan | Người phụ trách (Assignee) |
+| :---: | :--- | :--- | :--- | :---: |
+| **[#93](https://github.com/25127029-DBDANH/assistant-core-lab-team07/issues/93)** | **Part E — Task C4: CI 2 Job (`test` + `docker`), Branch Protection & Tag `v0.9-deploy`** | Nâng cấp `.github/workflows/ci.yml` với job `test` (`ruff`, `pytest -q`, `run_redteam.py`, `compare_paths.py`) và job `docker` (`needs: test`, build API & UI images + smoke test `/health`); bật Branch Protection trên `main` yêu cầu bắt buộc `test` và `docker`; chạy `python scripts/check_lab9.py` xác nhận `0 to fix` sau tích hợp, điều phối merge & gắn tag `v0.9-deploy`. | `.github/workflows/ci.yml`<br>`README.md` | **Danh (Leader)** (`@25127029-DBDANH`) |
+| **[#94](https://github.com/25127029-DBDANH/assistant-core-lab-team07/issues/94)** | **Part B — Warm-up D1–D4: Container hóa `hello-docker` & Layer Caching** | Hoàn thiện 4 TODO (`D1`–`D4`) trong `practice/hello-docker/Dockerfile` (`FROM python:3.12-slim`, `--host 0.0.0.0`); build & chạy `hello-api:1.0` cổng `8000` & `8001`; thực hành đủ 4 bài Mini-exercises B.3 chứng minh cơ chế `CACHED` layer và lưu bằng chứng + ảnh chụp vào `docs/lab9/hello_docker_evidence.md`. | `practice/hello-docker/Dockerfile`<br>`practice/hello-docker/hello_api.py`<br>`docs/lab9/hello_docker_evidence.md` | **Khang** (`@ankhang-maker`) |
+| **[#95](https://github.com/25127029-DBDANH/assistant-core-lab-team07/issues/95)** | **Part C — Task C1 & C2: Assistant `Dockerfile`, `.dockerignore` & Bảo mật Image** | Hoàn thiện TODO C1 (`COPY requirements.txt .` + `pip install --no-cache-dir` trước `COPY src/`) và TODO C2 (`CMD ["uvicorn", "assistant_api.main:create_app", "--factory", "--host", "0.0.0.0", "--port", "8000"]`) trong `Dockerfile`; rà soát `USER appuser`, `HEALTHCHECK`, `COPY data/`, `.dockerignore` và `Dockerfile.ui`/`requirements-ui.txt`; xác minh `check_lab9.py` xanh phần image. | `Dockerfile`<br>`.dockerignore`<br>`Dockerfile.ui`<br>`requirements-ui.txt` | **Đăng** (`@dhdang2523-coder`) |
+| **[#96](https://github.com/25127029-DBDANH/assistant-core-lab-team07/issues/96)** | **Part D — Task C3: Docker Compose (`api` + `ui`) & Volume Persistence (D.4)** | Thêm dịch vụ `ui` vào `compose.yaml` (`Dockerfile.ui`, `ASSISTANT_API_URL: http://api:8000`, cổng `8501:8501`, `depends_on: api (service_healthy)`); chạy `docker compose up --build`, gửi 👍 rồi kiểm chứng dữ liệu vẫn tồn tại trong volume `assistant-data` sau `docker compose down && docker compose up -d`; xác nhận `check_lab9.py` đạt `0 to fix`. | `compose.yaml`<br>`docs/lab9/compose_verification.md` | **Hạo** (`@DMH554`) |
+| **[#97](https://github.com/25127029-DBDANH/assistant-core-lab-team07/issues/97)** | **Team Integration — Kiểm thử trên Bản Clone Sạch & `deployment_evidence.md`** | Clone sạch repo vào thư mục mới, khởi tạo `.env` từ `.env.example`, chạy `docker compose up --build` xác minh API `healthy` & UI trả lời từ container; điền đủ 7 hạng mục vào `worksheets/deployment_evidence.md` kèm ảnh chụp minh chứng trong `docs/lab9/screenshots/`. | `worksheets/deployment_evidence.md`<br>`docs/lab9/screenshots/` | **Lam** (`@LamNotNam1607`) |
+| **[#98](https://github.com/25127029-DBDANH/assistant-core-lab-team07/issues/98)** | **Homework H1 — Mô phỏng Bản Phát Hành Lỗi (`failed_release.md`)** | Tạo nhánh `test/failed-release`, cố ý tạo lỗi để CI chặn (**Red Run**), sau đó sửa lỗi để CI chuyển xanh (**Green Run**); trả lời đủ 5 câu hỏi trong `worksheets/failed_release.md` kèm ảnh chụp màn hình Red Run và Green Run. | `worksheets/failed_release.md`<br>`docs/lab9/screenshots/` | **Hưng** (`@pghung2516-netizen`) |
+| **[#99](https://github.com/25127029-DBDANH/assistant-core-lab-team07/issues/99)** | **Homework H2 & Bonus (+1.0đ) — Phản tư Twelve-Factor, `runbook.md` & Staging URL** | Viết 2 câu văn phản tư Twelve-Factor App (*V. Build, release, run* / *X. Dev/prod parity*) vào `docs/lab9/reflection.md`, kiểm tra hoàn thiện `docs/runbook.md`, và triển khai phiên bản Staging lên VM/PaaS kèm public URL + ảnh chụp minh chứng. | `docs/lab9/reflection.md`<br>`docs/runbook.md`<br>`docs/lab9/staging_deploy.md` | **Đạt** (`@EddieOuttaHere`) |
 
 ---
 
